@@ -23,23 +23,39 @@ export function useTodos() {
     setTodos(next);
     try {
       check(await save());
+      return true;
     } catch (e) {
       Alert.alert('Not saved', (e as Error).message);
       reload();
+      return false;
     }
   };
 
   return {
     todos, loading, reload,
-    async add(title: string, priority: number) {
+    async add(input: { title: string; details: string; priority: number }) {
       try {
-        const row = check(await supabase.from('todos').insert({ title, priority }).select().single()) as Todo;
+        const row = check(await supabase.from('todos').insert(input).select().single()) as Todo;
         setTodos((t) => [row, ...t]);
         return true;
       } catch (e) {
         Alert.alert('Not saved', (e as Error).message);
         return false;
       }
+    },
+    async update(id: string, input: { title: string; details: string; priority: number }) {
+      try {
+        check(await supabase.from('todos').update(input).eq('id', id));
+        setTodos((t) => t.map((x) => (x.id === id ? { ...x, ...input } : x)));
+        return true;
+      } catch (e) {
+        Alert.alert('Not saved', (e as Error).message);
+        return false;
+      }
+    },
+    /** Puts a just-deleted task back exactly as it was. */
+    restore(todo: Todo) {
+      return run((t) => [todo, ...t].sort((a, b) => b.created_at.localeCompare(a.created_at)), () => supabase.from('todos').insert(todo));
     },
     toggle(todo: Todo) {
       const patch = { done: !todo.done, completed_at: todo.done ? null : new Date().toISOString() };

@@ -81,10 +81,19 @@ export async function deleteEntry(entry: Entry) {
   if (entry.images.length) await supabase.storage.from('diary').remove(entry.images);
 }
 
+export async function removePhotos(userId: string) {
+  // Storage lists in pages, so repeat until the folder is empty.
+  for (;;) {
+    const files = check(await supabase.storage.from('diary').list(userId, { limit: 100 })) ?? [];
+    if (!files.length) return;
+    const removed = check(await supabase.storage.from('diary').remove(files.map((f) => `${userId}/${f.name}`)));
+    if (!removed?.length) throw new Error('Photos could not be deleted.');
+  }
+}
+
 /** Used when both the PIN and the recovery code are lost. Nothing can be decrypted after that. */
 export async function eraseDiary(userId: string) {
-  const files = check(await supabase.storage.from('diary').list(userId, { limit: 1000 })) ?? [];
-  if (files.length) check(await supabase.storage.from('diary').remove(files.map((f) => `${userId}/${f.name}`)));
+  await removePhotos(userId);
   check(await supabase.from('diary_entries').delete().eq('user_id', userId));
   check(await supabase.from('vaults').delete().eq('user_id', userId));
 }

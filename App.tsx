@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { useFonts } from 'expo-font';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Main } from './src/Main';
 import { isConfigured, supabase } from './src/lib/supabase';
@@ -32,5 +33,9 @@ export default function App() {
   } else {
     screen = session ? <Main key={session.user.id} session={session} /> : <AuthScreen />;
   }
-  return <SafeAreaProvider style={{ backgroundColor: colors.paper }}>{screen}</SafeAreaProvider>;
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider style={{ backgroundColor: colors.paper }}>{screen}</SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
 }

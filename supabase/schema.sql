@@ -24,6 +24,7 @@ create table public.todos (
   priority smallint not null default 1 check (priority between 0 and 2),
   done boolean not null default false,
   completed_at timestamptz,
+  details text not null default '' check (char_length(details) <= 2000),
   created_at timestamptz not null default now()
 );
 
@@ -49,3 +50,13 @@ values ('diary', 'diary', false, 5242880);
 create policy "own photos" on storage.objects for all to authenticated
   using (bucket_id = 'diary' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'diary' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Lets a signed-in user delete their own login. Their vault, entries and todos go with it (cascade).
+create or replace function public.delete_account() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Not signed in'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

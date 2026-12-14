@@ -5,6 +5,7 @@ Expo (React Native) + Supabase. A locked, encrypted diary and a todo list in one
 ## 1. Set up Supabase (about 5 minutes)
 1. Create a project at https://supabase.com.
 2. Open **SQL Editor**, paste all of `supabase/schema.sql`, press **Run**. This creates the tables, the security rules and the private photo bucket.
+   **Already ran the older `schema.sql`?** Run only `supabase/update-2.sql` instead.
 3. For quick testing you can turn off **Authentication > Sign In / Providers > Email > Confirm email**. Turn it on again before real users.
 4. Copy the **Project URL** and the **anon / publishable key** from the project's API settings.
    Never put the `service_role` / secret key in the app.
@@ -32,8 +33,8 @@ Checks: `npm run typecheck` and `npm test`.
 
 3. `.env` is not uploaded, so give the keys to the build server (one time):
 
-        eas env:set --name EXPO_PUBLIC_SUPABASE_URL --value https://zwrpnlrlzdlgdilbxzku.supabase.co --environment preview --visibility plaintext
-        eas env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3cnBubHJsemRsZ2RpbGJ4emt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ0NjQwNTMsImV4cCI6MjEwMDA0MDA1M30.CPMq-tunqPhV56_GyA-ujXb0B9_n3SSJbBiwKgVda1o --environment preview --visibility plaintext
+        eas env:set --name EXPO_PUBLIC_SUPABASE_URL --value https://YOUR-PROJECT.supabase.co --environment preview --visibility plaintext
+        eas env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value YOUR-ANON-KEY --environment preview --visibility plaintext
 
 4. Build:
 
@@ -70,6 +71,14 @@ The APK is `android/app/build/outputs/apk/release/app-release.apk`. It is signed
 - Todos are protected by account login and RLS but are **not** end-to-end encrypted. Entry dates are not encrypted either.
 - An unsaved entry is lost if the app locks. Save before switching apps.
 - This code has had no independent security audit.
+
+## Using tasks
+- **+** button adds a task.
+- Swipe right to edit, swipe left to delete (with Undo). Tap a task to add or update its details.
+- Finished tasks stay struck through under **Done today**. Tap the circle or the arrow to recover one.
+
+## Delete account
+**You > Delete account** asks for the account password, then erases photos, diary, tasks and the login.
 
 ## Folder map
     App.tsx                 start: fonts, login state

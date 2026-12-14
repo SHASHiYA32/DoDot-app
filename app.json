@@ -43,12 +43,6 @@
           "photosPermission": "Choose photos for your diary."
         }
       ]
-    ],
-    "extra": {
-      "eas": {
-        "projectId": "58d00044-6e76-4b40-8ac7-f0e59cc0c5f4"
-      }
-    },
-    "owner": "shashiya32"
+    ]
   }
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Button, Field, Press, Title } from '../components/ui';
 import { passcodeProblem } from '../lib/crypto';
+import { deleteAccount } from '../lib/account';
 import * as vault from '../lib/vault';
 import { colors, diaryThemes, fonts } from '../theme';
 
@@ -16,6 +17,9 @@ export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, o
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [password, setPassword] = useState('');
+  const [erasing, setErasing] = useState(false);
   const canBio = vault.biometricsAvailable();
   useEffect(() => { vault.biometricsEnabled(userId).then(setBio); }, [userId]);
 
@@ -49,6 +53,22 @@ export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, o
       try { setCode(await vault.renewRecoveryCode(userId, dek!)); } catch (e) { Alert.alert('Not changed', (e as Error).message); }
     } },
   ]);
+
+  const erase = () => {
+    if (!password) return Alert.alert('Type your account password first.');
+    Alert.alert('Delete account for ever?', 'Your diary, photos, tasks and login will be erased. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete everything', style: 'destructive', onPress: async () => {
+        setErasing(true);
+        try {
+          await deleteAccount(userId, email, password); // signs out, so this screen closes
+        } catch (e) {
+          Alert.alert('Account not deleted', (e as Error).message);
+          setErasing(false);
+        }
+      } },
+    ]);
+  };
 
   return (
     <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 130, gap: 14 }} keyboardShouldPersistTaps="handled">
@@ -86,7 +106,20 @@ export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, o
           </>
         )}
       </View>
-      <Button title="Sign out" color={colors.card} textColor={colors.danger} onPress={onSignOut} />
+      <Button title="Sign out" color={colors.card} textColor={colors.ink} onPress={onSignOut} />
+      <View style={s.card}>
+        <Text style={[s.h, { color: colors.danger }]}>Delete account</Text>
+        <Text style={s.muted}>Erases your login and all your data: diary, photos and tasks.</Text>
+        {deleting ? (
+          <>
+            <Field placeholder="Account password" secureTextEntry value={password} onChangeText={setPassword} />
+            <Button title="Delete account and all data" color={colors.danger} busy={erasing} onPress={erase} />
+            <Button title="Cancel" color={colors.paper} textColor={colors.ink} onPress={() => { setDeleting(false); setPassword(''); }} />
+          </>
+        ) : (
+          <Button title="Delete my account" color={colors.paper} textColor={colors.danger} onPress={() => setDeleting(true)} />
+        )}
+      </View>
     </ScrollView>
   );
 }

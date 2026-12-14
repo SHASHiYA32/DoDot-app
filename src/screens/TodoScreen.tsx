@@ -1,83 +1,95 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOutDown, LinearTransition } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatCards } from '../components/Stats';
-import { Button, Field, Press, Title } from '../components/ui';
+import { TodoRow } from '../components/TodoRow';
+import { TodoSheet } from '../components/TodoSheet';
+import { Press, Title } from '../components/ui';
 import { todoStats, type Todo } from '../lib/stats';
 import { colors, fonts } from '../theme';
 import type { Todos } from '../useTodos';
 
-const priorities = [{ name: 'Low', color: colors.mint }, { name: 'Normal', color: colors.violet }, { name: 'High', color: colors.accent }];
-const filters = ['Open', 'Done', 'All'] as const;
+const newest = (a: Todo, b: Todo) => (b.completed_at ?? '').localeCompare(a.completed_at ?? '');
 
 export function TodoScreen({ todos }: { todos: Todos }) {
-  const [text, setText] = useState('');
-  const [priority, setPriority] = useState(1);
-  const [filter, setFilter] = useState<(typeof filters)[number]>('Open');
-  const [busy, setBusy] = useState(false);
-  const shown = todos.todos.filter((t) => filter === 'All' || t.done === (filter === 'Done'));
+  const insets = useSafeAreaInsets();
+  const [editing, setEditing] = useState<Todo | 'new' | null>(null);
+  const [deleted, setDeleted] = useState<Todo | null>(null);
+  const [showEarlier, setShowEarlier] = useState(false);
 
-  const add = async () => {
-    const title = text.trim();
-    if (!title || busy) return;
-    setBusy(true);
-    if (await todos.add(title, priority)) setText('');
-    setBusy(false);
-  };
+  // Open tasks on top; today's finished ones stay at the bottom; older ones are folded away.
+  const startOfToday = new Date().setHours(0, 0, 0, 0);
+  const open = todos.todos.filter((t) => !t.done);
+  const done = todos.todos.filter((t) => t.done).sort(newest);
+  const today = done.filter((t) => t.completed_at && Date.parse(t.completed_at) >= startOfToday);
+  const earlier = done.filter((t) => !today.includes(t));
+
+  useEffect(() => {
+    if (!deleted) return;
+    const timer = setTimeout(() => setDeleted(null), 5000);
+    return () => clearTimeout(timer);
+  }, [deleted]);
+
   const toggle = (t: Todo) => {
     if (t.done) Haptics.selectionAsync();
     else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     todos.toggle(t);
   };
-  const remove = (t: Todo) => Alert.alert('Delete task?', t.title, [
-    { text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => todos.remove(t.id) },
-  ]);
+  const remove = async (t: Todo) => {
+    if (await todos.remove(t.id)) setDeleted(t); // offer Undo only once the server has deleted it
+  };
+  const row = (t: Todo) => <TodoRow key={t.id} todo={t} onToggle={() => toggle(t)} onEdit={() => setEditing(t)} onDelete={() => remove(t)} />;
+  const fabBottom = Math.max(insets.bottom, 12) + 82; // just above the pill tab bar
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 130, gap: 14 }} keyboardShouldPersistTaps="handled">
-      <Title>Tasks</Title>
-      <StatCards stats={todoStats(todos.todos)} />
-      <Field placeholder="What do you need to do?" value={text} onChangeText={setText} onSubmitEditing={add} maxLength={200} autoCapitalize="sentences" />
-      <View style={s.row}>
-        {priorities.map((p, i) => (
-          <Press key={p.name} style={[s.chip, priority === i && { backgroundColor: p.color, borderColor: p.color }]} onPress={() => setPriority(i)}>
-            <Text style={[s.chipText, priority === i && { color: '#fff' }]}>{p.name}</Text>
+    <View style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: fabBottom + 90, gap: 12 }}>
+        <Title>Tasks</Title>
+        <StatCards stats={todoStats(todos.todos)} />
+        <Text style={s.hint}>Swipe right to edit, left to delete.</Text>
+        {todos.loading && <ActivityIndicator color={colors.ink} />}
+        {!todos.loading && open.length === 0 && <Text style={s.empty}>{today.length ? 'All done. Nice work!' : 'No tasks yet. Tap + to add one.'}</Text>}
+        {open.map(row)}
+        {today.length > 0 && (
+          <Animated.View layout={LinearTransition.duration(220)}><Text style={s.section}>Done today · {today.length}</Text></Animated.View>
+        )}
+        {today.map(row)}
+        {earlier.length > 0 && (
+          <Press onPress={() => setShowEarlier(!showEarlier)}>
+            <Text style={s.section}>Done earlier · {earlier.length}  {showEarlier ? '▴' : '▾'}</Text>
           </Press>
-        ))}
-        <Button title="Add" busy={busy} onPress={add} style={{ marginLeft: 'auto', minHeight: 44 }} />
-      </View>
-      <View style={s.row}>
-        {filters.map((f) => (
-          <Press key={f} style={[s.chip, filter === f && { backgroundColor: colors.ink, borderColor: colors.ink }]} onPress={() => setFilter(f)}>
-            <Text style={[s.chipText, filter === f && { color: '#fff' }]}>{f}</Text>
-          </Press>
-        ))}
-      </View>
-      {todos.loading && <ActivityIndicator color={colors.ink} />}
-      {!todos.loading && shown.length === 0 && <Text style={s.empty}>{filter === 'Done' ? 'No finished tasks yet.' : 'No tasks here. Add one above.'}</Text>}
-      {shown.map((t) => (
-        <Animated.View key={t.id} entering={FadeInDown.duration(220)} exiting={FadeOut.duration(150)} layout={LinearTransition.duration(220)} style={s.item}>
-          <Press label={t.done ? 'Mark as not done' : 'Mark as done'} onPress={() => toggle(t)}
-            style={[s.check, { borderColor: priorities[t.priority].color }, t.done && { backgroundColor: priorities[t.priority].color }]}>
-            {t.done && <Animated.View entering={ZoomIn.springify()}><Ionicons name="checkmark" size={18} color="#fff" /></Animated.View>}
-          </Press>
-          <Text style={[s.title, t.done && s.done]}>{t.title}</Text>
-          <Press label="Delete task" onPress={() => remove(t)}><Ionicons name="trash-outline" size={20} color={colors.muted} /></Press>
+        )}
+        {showEarlier && earlier.slice(0, 50).map(row)}
+      </ScrollView>
+
+      {deleted && (
+        <Animated.View entering={FadeInDown.duration(200)} exiting={FadeOutDown.duration(150)} style={[s.toast, { bottom: fabBottom }]}>
+          <Text numberOfLines={1} style={s.toastText}>Task deleted</Text>
+          <Press onPress={() => { todos.restore(deleted); setDeleted(null); }}><Text style={s.undo}>Undo</Text></Press>
         </Animated.View>
-      ))}
-    </ScrollView>
+      )}
+      <Press label="Add task" onPress={() => setEditing('new')} style={[s.fab, { bottom: fabBottom }]}>
+        <Ionicons name="add" size={32} color="#fff" />
+      </Press>
+
+      {editing && (
+        <TodoSheet todo={editing === 'new' ? null : editing} onClose={() => setEditing(null)}
+          onSave={(input) => (editing === 'new' ? todos.add(input) : todos.update(editing.id, input))}
+          onDelete={() => { if (editing !== 'new') remove(editing); }} />
+      )}
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  chip: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
-  chipText: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
-  empty: { fontFamily: fonts.body, color: colors.muted, textAlign: 'center', marginTop: 20 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 20, padding: 16 },
-  check: { width: 30, height: 30, borderRadius: 15, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
-  done: { textDecorationLine: 'line-through', color: colors.muted },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
+  empty: { fontFamily: fonts.body, color: colors.muted, textAlign: 'center', marginVertical: 14 },
+  section: { fontFamily: fonts.bold, color: colors.muted, marginTop: 8, paddingVertical: 6 },
+  fab: { position: 'absolute', right: 22, width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 22px rgba(255,90,60,0.45)' },
+  toast: { position: 'absolute', left: 20, right: 100, minHeight: 62, borderRadius: 31, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, gap: 12 },
+  toastText: { flex: 1, color: '#fff', fontFamily: fonts.medium },
+  undo: { color: colors.sun, fontFamily: fonts.bold, fontSize: 15 },
 });

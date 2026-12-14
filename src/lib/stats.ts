@@ -1,5 +1,5 @@
 export type Todo = {
-  id: string; title: string; priority: number; done: boolean;
+  id: string; title: string; details: string; priority: number; done: boolean;
   completed_at: string | null; created_at: string;
 };
 
