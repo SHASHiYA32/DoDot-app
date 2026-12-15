@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { base64 } from '@scure/base';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
@@ -6,26 +7,39 @@ import { check, supabase } from './supabase';
 
 export const random = (n: number) => Crypto.getRandomBytes(n);
 
+// The vault record only holds locked keys, so a copy on the phone is safe and allows offline unlock.
+const vaultKey = (u: string) => `dodot.vault.${u}`;
 export async function fetchVault(userId: string): Promise<VaultRecord | null> {
-  return check(await supabase.from('vaults').select('salt,wrapped_key,recovery_key,kdf_n').eq('user_id', userId).maybeSingle());
+  const { data, error } = await supabase.from('vaults').select('salt,wrapped_key,recovery_key,kdf_n').eq('user_id', userId).maybeSingle();
+  if (error) {
+    const saved = await AsyncStorage.getItem(vaultKey(userId));
+    if (saved) return JSON.parse(saved);
+    throw new Error('Connect to the internet to open the diary for the first time.');
+  }
+  if (data) await AsyncStorage.setItem(vaultKey(userId), JSON.stringify(data));
+  else await AsyncStorage.removeItem(vaultKey(userId));
+  return data;
 }
 
 export async function setupVault(userId: string, passcode: string) {
   const made = await createVault(passcode, userId, random);
   // insert (not upsert): never silently replace an existing diary key
   check(await supabase.from('vaults').insert({ user_id: userId, ...made.record }));
+  await AsyncStorage.setItem(vaultKey(userId), JSON.stringify(made.record));
   return made;
 }
 
 export async function changePasscode(userId: string, dek: Uint8Array, passcode: string) {
   const next = await wrapWithPasscode(dek, passcode, userId, random);
   check(await supabase.from('vaults').update({ ...next, updated_at: new Date().toISOString() }).eq('user_id', userId));
+  await fetchVault(userId); // refresh the offline copy
 }
 
 /** Replaces the recovery code; the old one stops working. */
 export async function renewRecoveryCode(userId: string, dek: Uint8Array) {
   const { recoveryCode, recovery_key } = wrapWithRecovery(dek, userId, random);
   check(await supabase.from('vaults').update({ recovery_key, updated_at: new Date().toISOString() }).eq('user_id', userId));
+  await fetchVault(userId);
   return recoveryCode;
 }
 

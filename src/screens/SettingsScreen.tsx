@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert } from '../components/Dialog';
 import { Button, Field, Press, Title } from '../components/ui';
+import { UpdateCard } from '../components/UpdateCard';
+import { getStatus, subscribeStatus } from '../lib/store';
 import { passcodeProblem } from '../lib/crypto';
 import { deleteAccount } from '../lib/account';
 import * as vault from '../lib/vault';
@@ -21,6 +24,7 @@ export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, o
   const [password, setPassword] = useState('');
   const [erasing, setErasing] = useState(false);
   const canBio = vault.biometricsAvailable();
+  const sync = useSyncExternalStore(subscribeStatus, getStatus, getStatus);
   useEffect(() => { vault.biometricsEnabled(userId).then(setBio); }, [userId]);
 
   const toggleBio = async (on: boolean) => {
@@ -106,6 +110,13 @@ export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, o
           </>
         )}
       </View>
+      <View style={s.card}>
+        <Text style={s.h}>Sync</Text>
+        <Text style={s.muted}>{sync.pending ? `${sync.pending} change(s) waiting to be sent.` : 'Everything is saved online.'}</Text>
+        {!!sync.pending && !!sync.error && <Text style={s.muted}>Last problem: {sync.error}</Text>}
+        {!!sync.dropped && <Text style={[s.muted, { color: colors.danger }]}>{sync.dropped} change(s) were rejected by the server.</Text>}
+      </View>
+      <UpdateCard />
       <Button title="Sign out" color={colors.card} textColor={colors.ink} onPress={onSignOut} />
       <View style={s.card}>
         <Text style={[s.h, { color: colors.danger }]}>Delete account</Text>

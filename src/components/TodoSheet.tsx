@@ -1,70 +1,80 @@
-// Bottom sheet used to add a task, or to edit it and its details.
+// Used to add a task, or to edit it: details, time and reminder.
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
+import { askPermission } from '../lib/notify';
+import { atMinute, dateKey } from '../lib/routine';
 import type { Todo } from '../lib/stats';
-import { colors, fonts } from '../theme';
-import { Button, Field, Press, Title } from './ui';
+import { colors } from '../theme';
+import type { TodoInput } from '../useTodos';
+import { Alert } from './Dialog';
+import { Chip, PriorityPicker, Toggle } from './Fields';
+import { Sheet } from './Sheet';
+import { TimePicker } from './TimePicker';
+import { Button, Field, Title } from './ui';
 
-export const priorities = [{ name: 'Low', color: colors.mint }, { name: 'Normal', color: colors.violet }, { name: 'High', color: colors.accent }];
-export type TodoInput = { title: string; details: string; priority: number };
+const addDays = (n: number) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + n);
+const dayName = (d: Date, i: number) => (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }));
 
 export function TodoSheet({ todo, onSave, onDelete, onClose }: {
-  todo: Todo | null; // null = new task
-  onSave: (input: TodoInput) => Promise<boolean>; onDelete: () => void; onClose: () => void;
+  todo: Todo | null; onSave: (input: TodoInput) => Promise<boolean>; onDelete: () => void; onClose: () => void;
 }) {
-  const insets = useSafeAreaInsets();
-  const [title, setTitle] = useState(todo?.title ?? '');
-  const [details, setDetails] = useState(todo?.details ?? '');
-  const [priority, setPriority] = useState(todo?.priority ?? 1);
+  const due = todo?.due_at ? new Date(todo.due_at) : null;
+  const soon = new Date(Date.now() + 60 * 60_000);
+  const [start] = useState(() => ({
+    title: todo?.title ?? '', details: todo?.details ?? '', priority: todo?.priority ?? 1, alarm: todo?.alarm ?? false,
+    timed: Boolean(due), date: dateKey(due ?? soon),
+    minute: due ? due.getHours() * 60 + due.getMinutes() : soon.getHours() * 60 + Math.floor(soon.getMinutes() / 5) * 5,
+  }));
+  const [form, setForm] = useState(start);
   const [busy, setBusy] = useState(false);
-  const dirty = title !== (todo?.title ?? '') || details !== (todo?.details ?? '') || priority !== (todo?.priority ?? 1);
+  const change = (patch: Partial<typeof start>) => setForm((f) => ({ ...f, ...patch }));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(i));
+  // Keep the task's own date selectable even when it is not in the coming week.
+  if (due && !days.some((d) => dateKey(d) === start.date)) days.push(due);
 
   const close = () => {
     if (busy) return;
-    if (!dirty) return onClose();
+    if (JSON.stringify(form) === JSON.stringify(start)) return onClose();
     Alert.alert('Discard changes?', undefined, [
       { text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: onClose },
     ]);
   };
   const save = async () => {
-    if (!title.trim()) return Alert.alert('Give the task a name first.');
+    const title = form.title.trim();
+    if (!title) return Alert.alert('Give the task a name first.');
+    const [y, mo, d] = form.date.split('-').map(Number);
+    const at = atMinute(new Date(y, mo - 1, d), form.minute);
+    const moved = !due || at.getTime() !== due.getTime();
+    if (form.timed && moved && at.getTime() <= Date.now()) return Alert.alert('That time has passed', 'Choose a later time for the reminder.');
     setBusy(true);
-    if (await onSave({ title: title.trim(), details: details.trim(), priority })) onClose();
+    if (form.timed) await askPermission();
+    const ok = await onSave({ title, details: form.details.trim(), priority: form.priority, due_at: form.timed ? at.toISOString() : null, alarm: form.timed && form.alarm });
+    if (ok) onClose();
     else setBusy(false);
   };
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end' }} behavior="padding">
-        <Pressable style={s.shade} onPress={close} accessibilityLabel="Close" />
-        <View style={s.sheet}>
-          <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: insets.bottom + 22, gap: 12 }} keyboardShouldPersistTaps="handled">
-            <View style={s.grip} />
-            <Title style={{ fontSize: 24 }}>{todo ? 'Task details' : 'New task'}</Title>
-            <Field placeholder="What do you need to do?" value={title} onChangeText={setTitle} maxLength={200} autoCapitalize="sentences" autoFocus={!todo} />
-            <Field placeholder="Add details, notes, steps…" value={details} onChangeText={setDetails} maxLength={2000} multiline
-              autoCapitalize="sentences" textAlignVertical="top" style={{ minHeight: 110, paddingTop: 14 }} />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {priorities.map((p, i) => (
-                <Press key={p.name} style={[s.chip, priority === i && { backgroundColor: p.color, borderColor: p.color }]} onPress={() => setPriority(i)}>
-                  <Text style={[s.chipText, priority === i && { color: '#fff' }]}>{p.name}</Text>
-                </Press>
-              ))}
+    <Sheet onClose={close}>
+      <Title style={{ fontSize: 24 }}>{todo ? 'Task details' : 'New task'}</Title>
+      <Field placeholder="What do you need to do?" value={form.title} onChangeText={(title) => change({ title })} maxLength={200} autoCapitalize="sentences" autoFocus={!todo} />
+      <Field placeholder="Add details, notes, steps…" value={form.details} onChangeText={(details) => change({ details })} maxLength={2000} multiline
+        autoCapitalize="sentences" textAlignVertical="top" style={{ minHeight: 90, paddingTop: 14 }} />
+      <PriorityPicker value={form.priority} onChange={(priority) => change({ priority })} />
+      <Toggle text="Remind me at a time" value={form.timed} onChange={(timed) => change({ timed })} />
+      {form.timed && (
+        <>
+          {/* routine tasks belong to their day */}
+          {!todo?.routine_id && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {days.map((d, i) => <Chip key={dateKey(d)} text={dayName(d, i)} on={form.date === dateKey(d)} onPress={() => change({ date: dateKey(d) })} />)}
             </View>
-            <Button title={todo ? 'Update' : 'Add task'} busy={busy} onPress={save} />
-            {todo && <Button title="Delete task" color={colors.paper} textColor={colors.danger} onPress={() => { onDelete(); onClose(); }} />}
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+          )}
+          <TimePicker minute={form.minute} onChange={(minute) => change({ minute })} />
+          <Toggle text="Ring like an alarm" value={form.alarm} onChange={(alarm) => change({ alarm })} />
+        </>
+      )}
+      <Button title={todo ? 'Update' : 'Add task'} busy={busy} onPress={save} />
+      {todo && <Button title="Delete task" color={colors.paper} textColor={colors.danger} onPress={() => { onDelete(); onClose(); }} />}
+    </Sheet>
   );
 }
-
-const s = StyleSheet.create({
-  shade: { ...StyleSheet.absoluteFill, backgroundColor: '#17132A80' },
-  sheet: { backgroundColor: colors.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, maxHeight: '88%' },
-  grip: { alignSelf: 'center', width: 42, height: 5, borderRadius: 3, backgroundColor: colors.line },
-  chip: { minHeight: 40, paddingHorizontal: 18, borderRadius: 20, borderWidth: 1, borderColor: colors.line, justifyContent: 'center' },
-  chipText: { fontFamily: fonts.bold, fontSize: 13, color: colors.muted },
-});

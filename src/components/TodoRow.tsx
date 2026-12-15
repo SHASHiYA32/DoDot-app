@@ -6,7 +6,7 @@ import ReanimatedSwipeable, { SwipeDirection, type SwipeableMethods } from 'reac
 import Animated, { FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import type { Todo } from '../lib/stats';
 import { colors, fonts } from '../theme';
-import { priorities } from './TodoSheet';
+import { priorities } from './Fields';
 import { Press } from './ui';
 
 const Action = ({ icon, text, color, end }: { icon: keyof typeof Ionicons.glyphMap; text: string; color: string; end?: boolean }) => (
@@ -17,7 +17,7 @@ const Action = ({ icon, text, color, end }: { icon: keyof typeof Ionicons.glyphM
 );
 
 /** Swipe right = edit, swipe left = delete, tap = details, circle = done / recover. */
-export function TodoRow({ todo, onToggle, onEdit, onDelete }: { todo: Todo; onToggle: () => void; onEdit: () => void; onDelete: () => void }) {
+export function TodoRow({ todo, slot, onToggle, onEdit, onDelete }: { todo: Todo; slot: string; onToggle: () => void; onEdit: () => void; onDelete: () => void }) {
   const swipe = useRef<SwipeableMethods>(null);
   const color = priorities[todo.priority].color;
   const downX = useRef(0); // lets us tell a tap from the end of a swipe
@@ -42,6 +42,7 @@ export function TodoRow({ todo, onToggle, onEdit, onDelete }: { todo: Todo; onTo
             onPress={(e) => { if (Math.abs((e.nativeEvent.pageX ?? downX.current) - downX.current) < 10) onEdit(); }} accessibilityLabel={`Details of ${todo.title}`}
             accessibilityActions={[{ name: 'delete', label: 'Delete' }]} onAccessibilityAction={onDelete}>
             <Text style={[s.title, todo.done && s.done]}>{todo.title}</Text>
+            {!!slot && <Text style={[s.slot, todo.done && s.done]}>{todo.routine_id ? '↻ ' : ''}{slot}</Text>}
             {!!todo.details && <Text numberOfLines={1} style={[s.details, todo.done && s.done]}>{todo.details}</Text>}
           </Pressable>
           {todo.done && <Press label={`Undo ${todo.title}`} onPress={onToggle}><Ionicons name="arrow-undo" size={20} color={colors.muted} /></Press>}
@@ -56,6 +57,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, padding: 16, minHeight: 66 },
   check: { width: 30, height: 30, borderRadius: 15, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
+  slot: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.violet },
   details: { fontFamily: fonts.body, fontSize: 12.5, color: colors.muted },
   done: { textDecorationLine: 'line-through', color: colors.muted },
   action: { flex: 1, justifyContent: 'center', paddingHorizontal: 22, gap: 2 },

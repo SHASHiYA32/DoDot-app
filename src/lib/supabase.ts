@@ -1,5 +1,5 @@
 import 'react-native-url-polyfill/auto';
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import * as SecureStore from 'expo-secure-store';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -28,7 +28,27 @@ const secureStorage = {
   },
 };
 
+// A request that hangs on a bad connection must not block syncing for ever.
+const timedFetch: typeof fetch = (input, init) => {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 60_000);
+  return fetch(input, { ...init, signal: init?.signal ?? stop.signal }).finally(() => clearTimeout(timer));
+};
+
+/** The saved login, so the app still opens without internet. */
+export async function storedSession(): Promise<Session | null> {
+  if (!url) return null;
+  try {
+    const raw = await secureStorage.getItem(`sb-${new URL(url).hostname.split('.')[0]}-auth-token`);
+    const session = raw ? JSON.parse(raw) : null;
+    return session?.user?.id ? session : null;
+  } catch {
+    return null;
+  }
+}
+
 export const supabase: SupabaseClient = createClient(url || 'http://localhost', anonKey || 'missing', {
+  global: { fetch: timedFetch },
   auth: { storage: secureStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
 

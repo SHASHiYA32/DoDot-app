@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { removePhotos } from './diary';
+import { cancelReminders } from './notify';
+import { wipeLocal } from './store';
 import { check, supabase } from './supabase';
 import { disableBiometrics } from './vault';
 
@@ -11,5 +13,7 @@ export async function deleteAccount(userId: string, email: string, password: str
   check(await supabase.rpc('delete_account'));
   await disableBiometrics(userId);
   await SecureStore.deleteItemAsync(`dodot.tries.${userId}`);
+  await cancelReminders();
+  await wipeLocal();
   await supabase.auth.signOut({ scope: 'local' });
 }

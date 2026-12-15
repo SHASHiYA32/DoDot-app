@@ -70,12 +70,29 @@ The APK is `android/app/build/outputs/apk/release/app-release.apk`. It is signed
 - If you lose both the PIN and the recovery code, nobody can recover the diary.
 - Todos are protected by account login and RLS but are **not** end-to-end encrypted. Entry dates are not encrypted either.
 - An unsaved entry is lost if the app locks. Save before switching apps.
+- Task names show in notifications, including on the lock screen.
 - This code has had no independent security audit.
 
 ## Using tasks
 - **+** button adds a task.
 - Swipe right to edit, swipe left to delete (with Undo). Tap a task to add or update its details.
 - Finished tasks stay struck through under **Done today**. Tap the circle or the arrow to recover one.
+
+## Reminders and routines
+- In a task, turn on **Remind me at a time**. **Ring like an alarm** uses a louder, longer alert (it is a notification, not a ringing alarm screen).
+- **Menu > Routines**: tasks that repeat on chosen days in a time slot.
+- Reminders are scheduled on the phone for the next 14 days (up to 60). Open the app now and then to top them up.
+
+## Offline use
+Changes are saved on the phone first and sent when the internet is back (diary text and photos stay encrypted).
+These still need internet: first sign in, creating or changing the diary PIN, erasing the diary, deleting the account.
+If two phones edit the same item, the change sent last wins.
+
+## Upgrading to 1.1.0
+1. Run `supabase/update-2.sql`, then `supabase/update-3.sql`.
+2. `npm install`
+3. `node scripts/add-reminder-config.js`
+4. `eas build -p android --profile preview` (native change, so `eas update` is not enough).
 
 ## Delete account
 **You > Delete account** asks for the account password, then erases photos, diary, tasks and the login.

@@ -6,8 +6,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { DialogHost } from './src/components/Dialog';
 import { Main } from './src/Main';
-import { isConfigured, supabase } from './src/lib/supabase';
+import { isConfigured, storedSession, supabase } from './src/lib/supabase';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { colors } from './src/theme';
 
@@ -16,8 +17,13 @@ export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session)).catch(() => setSession(null));
-    const auth = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    // The saved login first (works offline), then let Supabase confirm it.
+    storedSession().then((saved) => {
+      if (saved) return setSession(saved);
+      supabase.auth.getSession().then(({ data }) => setSession(data.session)).catch(() => setSession(null));
+    });
+    // A failed refresh while offline must not log the user out; only a real sign out does.
+    const auth = supabase.auth.onAuthStateChange((event, s) => { if (s || event === 'SIGNED_OUT') setSession(s); });
     const app = AppState.addEventListener('change', (state) => {
       if (state === 'active') supabase.auth.startAutoRefresh();
       else supabase.auth.stopAutoRefresh();
@@ -35,7 +41,10 @@ export default function App() {
   }
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider style={{ backgroundColor: colors.paper }}>{screen}</SafeAreaProvider>
+      <SafeAreaProvider style={{ backgroundColor: colors.paper }}>
+        {screen}
+        <DialogHost />
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

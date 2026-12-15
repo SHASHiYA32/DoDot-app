@@ -1,6 +1,8 @@
 export type Todo = {
   id: string; title: string; details: string; priority: number; done: boolean;
   completed_at: string | null; created_at: string;
+  user_id: string; due_at: string | null; remind: boolean; alarm: boolean;
+  routine_id: string | null; routine_date: string | null; hidden: boolean;
 };
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

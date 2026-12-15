@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, Text, View } from 'react-native';
+import { Alert } from '../components/Dialog';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button, Field, Press, Title } from '../components/ui';
 import { passcodeProblem, type VaultRecord } from '../lib/crypto';

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert } from '../components/Dialog';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Button, Field, Press, Title } from '../components/ui';
-import { deleteEntry, listEntries, loadPhoto, saveEntry, wipe, type Entry } from '../lib/diary';
+import { cachedEntries, deleteEntry, listEntries, loadPhoto, saveEntry, wipe, type Entry } from '../lib/diary';
 import { colors, fonts, type DiaryTheme } from '../theme';
 
 type Props = { userId: string; dek: Uint8Array; theme: DiaryTheme; onLock: () => void; holdLock: <T>(work: () => Promise<T>) => Promise<T>; onEditing: (editing: boolean) => void };
@@ -33,7 +34,11 @@ export function DiaryScreen({ userId, dek, theme, onLock, holdLock, onEditing }:
   const [editing, setEditing] = useState<Entry | 'new' | null>(null);
   const reload = useCallback(async () => {
     setError('');
-    try { setEntries(await listEntries(userId, dek)); } catch (e) { setError((e as Error).message); }
+    try {
+      const saved = await cachedEntries(userId, dek);
+      if (saved.length) setEntries(saved); // show the phone's copy while syncing
+      setEntries(await listEntries(userId, dek));
+    } catch (e) { setError((e as Error).message); }
   }, [userId, dek]);
   useEffect(() => { reload(); }, [reload]);
   // Hide the tab bar while writing, so a stray tap cannot throw the draft away.

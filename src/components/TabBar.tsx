@@ -14,7 +14,7 @@ export const tabs = [
 ] as const;
 export type TabId = (typeof tabs)[number]['id'];
 
-export function TabBar({ active, onChange, bottom }: { active: TabId; onChange: (t: TabId) => void; bottom: number }) {
+export function TabBar({ active, onChange, bottom }: { active: TabId | 'routines'; onChange: (t: TabId) => void; bottom: number }) {
   const [width, setWidth] = useState(0);
   const slot = width / tabs.length;
   const index = tabs.findIndex((t) => t.id === active);
@@ -29,7 +29,7 @@ export function TabBar({ active, onChange, bottom }: { active: TabId; onChange: 
     <View style={[styles.wrap, { bottom: Math.max(bottom, 12) }]}>
       <View style={styles.bar}>
         <View style={styles.row} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-          {width > 0 && <Animated.View style={[styles.pill, { width: slot }, pill]} />}
+          {width > 0 && index >= 0 && <Animated.View style={[styles.pill, { width: slot }, pill]} />}
           {tabs.map((t) => {
             const on = t.id === active;
             return (

@@ -10,6 +10,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.shashintha.dodot"
     },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -21,6 +24,7 @@
       "package": "com.shashintha.dodot",
       "allowBackup": false,
       "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -43,6 +47,14 @@
           "photosPermission": "Choose photos for your diary."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "58d00044-6e76-4b40-8ac7-f0e59cc0c5f4"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/58d00044-6e76-4b40-8ac7-f0e59cc0c5f4"
+    }
   }
 }

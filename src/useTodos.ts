@@ -1,68 +1,121 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { Alert } from './components/Dialog';
+import * as Crypto from 'expo-crypto';
+import { scheduleReminders } from './lib/notify';
+import { appliesOn, atMinute, dateKey, instanceId, missingToday, planReminders, visibleTodos, type Routine } from './lib/routine';
 import type { Todo } from './lib/stats';
-import { check, supabase } from './lib/supabase';
+import * as store from './lib/store';
+import { supabase } from './lib/supabase';
+import type { Change } from './lib/sync-core';
 
-export function useTodos() {
-  const [todos, setTodos] = useState<Todo[]>([]);
+export type TodoInput = { title: string; details: string; priority: number; due_at: string | null; alarm: boolean };
+export type RoutineInput = Omit<Routine, 'id' | 'user_id' | 'created_at'>;
+
+const newest = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at);
+const put = (table: 'todos' | 'routines', row: Todo | Routine): Change => ({ kind: 'upsert', table, row });
+
+export function useTodos(userId: string) {
+  const [all, setAll] = useState<Todo[]>([]);
+  const [routines, setRoutines] = useState<Routine[]>([]);
   const [loading, setLoading] = useState(true);
+  const [day, setDay] = useState(dateKey(new Date()));
+  const ready = useRef(false);
+
+  const fromPhone = useCallback(async () => {
+    const [t, r] = await Promise.all([store.readCache<Todo>('todos'), store.readCache<Routine>('routines')]);
+    setAll(t.sort(newest));
+    setRoutines(r.sort((a, b) => a.start_minute - b.start_minute));
+    return { t, r };
+  }, []);
+
+  /** Creates today's tasks from the routines. */
+  const fillToday = useCallback(async () => {
+    const { t, r } = await fromPhone();
+    const missing = missingToday(r, t);
+    if (!missing.length) return;
+    await store.commit(missing.map((row) => ({ kind: 'upsert', table: 'todos', row, ifAbsent: true })));
+    await fromPhone();
+  }, [fromPhone]);
 
   const reload = useCallback(async () => {
-    try {
-      setTodos(check(await supabase.from('todos').select('*').order('created_at', { ascending: false }).limit(1000)) ?? []);
-    } catch (e) {
-      Alert.alert('Could not load tasks', (e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-  useEffect(() => { reload(); }, [reload]);
+    const saved = await fromPhone(); // show the phone's copy at once
+    if (saved.t.length || saved.r.length) setLoading(false);
+    await store.refresh<Routine>('routines', () => supabase.from('routines').select('*'));
+    await store.refresh<Todo>('todos', () => supabase.from('todos').select('*').order('created_at', { ascending: false }).limit(1000));
+    await fillToday();
+    ready.current = true;
+    setLoading(false);
+  }, [fromPhone, fillToday]);
 
-  // Show the change at once, then save; reload if saving fails.
-  const run = async (next: (t: Todo[]) => Todo[], save: () => PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
-    setTodos(next);
+  useEffect(() => {
+    reload();
+    const app = AppState.addEventListener('change', (s) => { if (s === 'active') { setDay(dateKey(new Date())); reload(); } });
+    const midnight = setInterval(() => setDay(dateKey(new Date())), 60_000);
+    return () => { app.remove(); clearInterval(midnight); };
+  }, [reload]);
+  useEffect(() => { if (ready.current) fillToday(); }, [day, fillToday]);
+
+  // Keep the phone's reminders in step with the lists.
+  useEffect(() => {
+    if (loading) return;
+    const timer = setTimeout(() => scheduleReminders(planReminders(all, routines)), 600);
+    return () => clearTimeout(timer);
+  }, [all, routines, loading, day]);
+
+  const save = async (changes: Change[]) => {
     try {
-      check(await save());
+      await store.commit(changes);
+      await fromPhone();
       return true;
     } catch (e) {
       Alert.alert('Not saved', (e as Error).message);
-      reload();
       return false;
     }
   };
+  const todos = useMemo(() => visibleTodos(all), [all, day]);
 
   return {
-    todos, loading, reload,
-    async add(input: { title: string; details: string; priority: number }) {
-      try {
-        const row = check(await supabase.from('todos').insert(input).select().single()) as Todo;
-        setTodos((t) => [row, ...t]);
-        return true;
-      } catch (e) {
-        Alert.alert('Not saved', (e as Error).message);
-        return false;
-      }
+    todos, routines, loading, reload,
+    add(input: TodoInput) {
+      return save([put('todos', {
+        ...input, id: Crypto.randomUUID(), user_id: userId, done: false, completed_at: null, created_at: new Date().toISOString(),
+        remind: true, routine_id: null, routine_date: null, hidden: false,
+      })]);
     },
-    async update(id: string, input: { title: string; details: string; priority: number }) {
-      try {
-        check(await supabase.from('todos').update(input).eq('id', id));
-        setTodos((t) => t.map((x) => (x.id === id ? { ...x, ...input } : x)));
-        return true;
-      } catch (e) {
-        Alert.alert('Not saved', (e as Error).message);
-        return false;
-      }
-    },
-    /** Puts a just-deleted task back exactly as it was. */
-    restore(todo: Todo) {
-      return run((t) => [todo, ...t].sort((a, b) => b.created_at.localeCompare(a.created_at)), () => supabase.from('todos').insert(todo));
+    update(todo: Todo, input: TodoInput) {
+      return save([put('todos', { ...todo, ...input })]);
     },
     toggle(todo: Todo) {
-      const patch = { done: !todo.done, completed_at: todo.done ? null : new Date().toISOString() };
-      return run((t) => t.map((x) => (x.id === todo.id ? { ...x, ...patch } : x)), () => supabase.from('todos').update(patch).eq('id', todo.id));
+      return save([put('todos', { ...todo, done: !todo.done, completed_at: todo.done ? null : new Date().toISOString() })]);
     },
-    remove(id: string) {
-      return run((t) => t.filter((x) => x.id !== id), () => supabase.from('todos').delete().eq('id', id));
+    remove(todo: Todo) {
+      // A routine task is only hidden, otherwise the routine would create it again.
+      return save([todo.routine_id ? put('todos', { ...todo, hidden: true }) : { kind: 'delete', table: 'todos', id: todo.id }]);
+    },
+    restore(todo: Todo) {
+      return save([put('todos', { ...todo, hidden: false })]);
+    },
+    async saveRoutine(routine: Routine | null, input: RoutineInput) {
+      const next: Routine = { ...input, id: routine?.id ?? Crypto.randomUUID(), user_id: userId, created_at: routine?.created_at ?? new Date().toISOString() };
+      const changes = [put('routines', next)];
+      const now = new Date();
+      const current = all.find((t) => t.id === instanceId(next.id, dateKey(now)));
+      if (current && !current.done) {
+        changes.push(put('todos', {
+          ...current, title: next.title, details: next.details, priority: next.priority, remind: next.remind, alarm: next.alarm,
+          due_at: atMinute(now, next.start_minute).toISOString(), hidden: !appliesOn(next, now),
+        }));
+      }
+      const ok = await save(changes);
+      if (ok) await fillToday();
+      return ok;
+    },
+    removeRoutine(routine: Routine) {
+      const current = all.find((t) => t.id === instanceId(routine.id, dateKey(new Date())));
+      const changes: Change[] = [{ kind: 'delete', table: 'routines', id: routine.id }];
+      if (current && !current.done) changes.push(put('todos', { ...current, hidden: true }));
+      return save(changes);
     },
   };
 }

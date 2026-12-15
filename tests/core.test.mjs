@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import * as c from '../src/lib/crypto.ts';
 import { todoStats } from '../src/lib/stats.ts';
+import { applyChanges, isPermanent } from '../src/lib/sync-core.ts';
+import { instanceId, missingToday, planReminders, visibleTodos } from '../src/lib/routine.ts';
 
 const random = (n) => new Uint8Array(randomBytes(n));
 
@@ -34,4 +36,31 @@ test('task stats and streak', () => {
   const t = (done, day) => ({ done, completed_at: day ? at(day) : null });
   const s = todoStats([t(true, 14), t(true, 13), t(true, 12), t(true, 10), t(false)], new Date(2026, 11, 14, 18));
   assert.deepEqual([s.total, s.done, s.open, s.percent, s.today, s.streak], [5, 4, 1, 80, 1, 3]);
+});
+
+test('offline changes apply in order and do not overwrite with routine copies', () => {
+  const rows = [{ id: 'a', title: 'old', done: true }];
+  const out = applyChanges(rows, [
+    { kind: 'upsert', table: 'todos', row: { id: 'a', done: false }, ifAbsent: true },
+    { kind: 'upsert', table: 'todos', row: { id: 'b', title: 'new' } },
+    { kind: 'upsert', table: 'todos', row: { id: 'b', title: 'edited' } },
+    { kind: 'delete', table: 'routines', id: 'a' },
+  ], 'todos');
+  assert.deepEqual(out, [{ id: 'a', title: 'old', done: true }, { id: 'b', title: 'edited' }]);
+  assert.ok(isPermanent('23514'));
+  for (const code of ['', 'PGRST301', '42501', undefined]) assert.ok(!isPermanent(code));
+});
+
+test('routines create one task a day and plan reminders', () => {
+  const now = new Date(2026, 11, 15, 5, 0); // Tuesday
+  const r = { id: 'r1', user_id: 'u', title: 'Gym', details: '', priority: 1, start_minute: 360, end_minute: 420, days: [2, 4], remind: true, alarm: true, active: true, created_at: '' };
+  const [t] = missingToday([r], [], now);
+  assert.equal(t.id, instanceId('r1', '2026-12-15'));
+  assert.match(t.id, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(missingToday([r], [t], now).length, 0);
+  const plan = planReminders([t], [r], now);
+  assert.equal(plan.length, 4); // 15, 17, 22, 24 December
+  assert.equal(planReminders([{ ...t, done: true }], [r], now).length, 3);
+  assert.equal(planReminders([{ ...t, hidden: true }], [r], now).length, 3);
+  assert.equal(visibleTodos([t], new Date(2026, 11, 16)).length, 0);
 });
