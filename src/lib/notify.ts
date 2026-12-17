@@ -42,7 +42,7 @@ export const scheduleReminders = (plan: Reminder[]) => inOrder(async () => {
   await channels();
   for (const r of plan) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: r.alarm ? `⏰ ${r.title}` : r.title, body: r.body, sound: 'default' },
+      content: { title: r.alarm ? `⏰ ${r.title}` : r.title, body: r.body, sound: 'default', data: { kind: r.kind ?? 'task' } },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at,
         channelId: r.alarm ? 'alarms' : 'reminders', delivery: r.alarm ? 'alarmClock' : 'bestEffort',
@@ -52,4 +52,5 @@ export const scheduleReminders = (plan: Reminder[]) => inOrder(async () => {
 });
 
 export const cancelReminders = () => inOrder(() => Notifications.cancelAllScheduledNotificationsAsync());
-export const onReminderTap = (go: () => void) => Notifications.addNotificationResponseReceivedListener(go);
+export const onReminderTap = (go: (kind: string) => void) =>
+  Notifications.addNotificationResponseReceivedListener((r) => go(String(r.notification.request.content.data?.kind ?? 'task')));

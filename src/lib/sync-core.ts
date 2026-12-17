@@ -1,5 +1,5 @@
 // Pure offline-queue rules (no React Native imports, so they can be tested in Node).
-export type Table = 'todos' | 'routines' | 'diary_entries';
+export type Table = 'todos' | 'routines' | 'diary_entries' | 'moods';
 export type Row = { id: string; [key: string]: unknown };
 export type Change =
   | { kind: 'upsert'; table: Table; row: Row; ifAbsent?: boolean }

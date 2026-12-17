@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getStatus, subscribeStatus } from '../lib/store';
 import * as vault from '../lib/vault';
 import { LockScreen } from '../screens/LockScreen';
-import { colors, fonts, type DiaryTheme } from '../theme';
+import { colors, fonts, type DiaryTheme, themed } from '../theme';
 import type { Todos } from '../useTodos';
 import { RoutineSheet } from './RoutineSheet';
 import { TodoSheet } from './TodoSheet';
@@ -109,7 +109,7 @@ export function Tour({ userId, todos, theme, onUnlock, onDone }: {
       {!locking && (
         <View style={{ gap: 6 }}>
           <Button title={last ? 'Start using DoDot' : now.ok ? 'Next' : 'Finish this step to continue'} onPress={() => { if (now.ok) next(); }}
-            color={now.ok ? colors.ink : colors.line} textColor={now.ok ? '#fff' : colors.muted} style={{ opacity: 1 }} />
+            color={now.ok ? colors.solid : colors.line} textColor={now.ok ? colors.onSolid : colors.muted} style={{ opacity: 1 }} />
           {step > 0 && <Press onPress={() => setStep(step - 1)}><Text style={s.back}>Back</Text></Press>}
         </View>
       )}
@@ -119,21 +119,21 @@ export function Tour({ userId, todos, theme, onUnlock, onDone }: {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   root: { ...StyleSheet.absoluteFill, backgroundColor: colors.paper, paddingHorizontal: 24 },
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.line },
   body: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 },
-  badge: { width: 120, height: 120, borderRadius: 60, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 120, height: 120, borderRadius: 60, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: colors.muted, textAlign: 'center' },
   done: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   doneText: { fontFamily: fonts.bold, color: colors.ink },
   back: { fontFamily: fonts.bold, color: colors.muted, textAlign: 'center', padding: 10 },
-  stage: { alignSelf: 'stretch', height: 150, borderRadius: 28, backgroundColor: colors.ink, justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 20 },
+  stage: { alignSelf: 'stretch', height: 150, borderRadius: 28, backgroundColor: colors.deep, justifyContent: 'center', overflow: 'hidden', paddingHorizontal: 20 },
   under: { position: 'absolute', left: 36, right: 36, flexDirection: 'row', justifyContent: 'space-between' },
   tiny: { color: '#fff', fontFamily: fonts.bold, fontSize: 11 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderRadius: 20, padding: 20 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 20, padding: 20 },
   circle: { width: 26, height: 26, borderRadius: 13, borderWidth: 2.5, borderColor: colors.violet },
   line: { height: 9, borderRadius: 5, backgroundColor: colors.line },
   page: { width: 150, height: 120, borderRadius: 18, backgroundColor: colors.paper, padding: 14, gap: 12, alignSelf: 'center' },
-});
+}));

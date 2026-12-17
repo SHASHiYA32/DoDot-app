@@ -8,7 +8,7 @@ export type Routine = {
   start_minute: number; end_minute: number; days: number[];
   remind: boolean; alarm: boolean; active: boolean; created_at: string;
 };
-export type Reminder = { title: string; body: string; at: Date; alarm: boolean };
+export type Reminder = { title: string; body: string; at: Date; alarm: boolean; kind?: 'mood' };
 
 export const dateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -44,8 +44,8 @@ export function missingToday(routines: Routine[], todos: Todo[], now = new Date(
 export const visibleTodos = (todos: Todo[], now = new Date()) =>
   todos.filter((t) => !t.hidden && !(t.routine_id && !t.done && (t.routine_date ?? '') < dateKey(now)));
 
-export function planReminders(todos: Todo[], routines: Routine[], now = new Date(), max = 60): Reminder[] {
-  const out: Reminder[] = [];
+export function planReminders(todos: Todo[], routines: Routine[], now = new Date(), max = 60, extra: Reminder[] = []): Reminder[] {
+  const out: Reminder[] = [...extra];
   for (const t of visibleTodos(todos, now)) {
     if (t.done || !t.remind || !t.due_at) continue;
     const at = new Date(t.due_at);

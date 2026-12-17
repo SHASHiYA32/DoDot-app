@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import { Press } from './ui';
 
 const wrap = (m: number) => (m + 1440) % 1440;
@@ -36,11 +36,11 @@ export function TimePicker({ minute, onChange }: { minute: number; onChange: (m:
   );
 }
 
-const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.card, borderRadius: 22, padding: 8 },
+const s = themed(() => StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 22, padding: 8 },
   part: { alignItems: 'center' },
   value: { fontFamily: fonts.title, fontSize: 30, color: colors.ink, textAlign: 'center', width: 62, padding: 0 },
   colon: { fontFamily: fonts.title, fontSize: 28, color: colors.ink },
-  ampm: { marginLeft: 10, backgroundColor: colors.ink, borderRadius: 18, minWidth: 58, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  ampmText: { color: '#fff', fontFamily: fonts.bold },
-});
+  ampm: { marginLeft: 10, backgroundColor: colors.solid, borderRadius: 18, minWidth: 58, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  ampmText: { color: colors.onSolid, fontFamily: fonts.bold },
+}));

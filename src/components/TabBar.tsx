@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useEffect } from 'react';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 
 export const tabs = [
   { id: 'home', label: 'Today', icon: 'sunny' },
@@ -35,8 +35,8 @@ export function TabBar({ active, onChange, bottom }: { active: TabId | 'routines
             return (
               <Pressable key={t.id} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.label}
                 onPress={() => { Haptics.selectionAsync(); onChange(t.id); }}>
-                <Ionicons name={on ? t.icon : `${t.icon}-outline`} size={21} color={on ? colors.ink : '#B9B4CE'} />
-                <Text style={[styles.label, { color: on ? colors.ink : '#B9B4CE' }]}>{t.label}</Text>
+                <Ionicons name={on ? t.icon : `${t.icon}-outline`} size={21} color={on ? '#fff' : colors.deepMuted} />
+                <Text style={[styles.label, { color: on ? '#fff' : colors.deepMuted }]}>{t.label}</Text>
               </Pressable>
             );
           })}
@@ -46,11 +46,11 @@ export function TabBar({ active, onChange, bottom }: { active: TabId | 'routines
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: 18, right: 18 },
-  bar: { backgroundColor: colors.ink, borderRadius: 40, padding: 6, boxShadow: '0px 10px 30px rgba(23,19,42,0.35)' },
+  bar: { backgroundColor: colors.deep, borderRadius: 40, padding: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: '#FFFFFF24', boxShadow: '0px 12px 32px rgba(10,11,30,0.38)' },
   row: { flexDirection: 'row' },
-  pill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: 34, backgroundColor: '#fff' },
+  pill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: 34, backgroundColor: colors.accent },
   tab: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontFamily: fonts.bold, fontSize: 10.5 },
-});
+}));

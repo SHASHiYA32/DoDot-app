@@ -8,14 +8,16 @@ import { getStatus, subscribeStatus } from '../lib/store';
 import { passcodeProblem } from '../lib/crypto';
 import { deleteAccount } from '../lib/account';
 import * as vault from '../lib/vault';
-import { colors, diaryThemes, fonts } from '../theme';
+import { Chip } from '../components/Fields';
+import type { Moods } from '../useMoods';
+import { colors, diaryThemes, fonts, getThemeSetting, setThemeSetting, themed, type ThemeMode } from '../theme';
 
 type Props = {
-  userId: string; email: string; dek: Uint8Array | null; themeId: string;
+  userId: string; email: string; dek: Uint8Array | null; themeId: string; moods: Moods;
   onTheme: (id: string) => void; onLock: () => void; onSignOut: () => void; goDiary: () => void;
 };
 
-export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, onSignOut, goDiary }: Props) {
+export function SettingsScreen({ userId, email, dek, themeId, moods, onTheme, onLock, onSignOut, goDiary }: Props) {
   const [bio, setBio] = useState(false);
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
@@ -79,6 +81,19 @@ export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, o
       <Title>You</Title>
       <Text style={s.muted}>{email}</Text>
       <View style={s.card}>
+        <Text style={s.h}>Appearance</Text>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => (
+            <Chip key={m} text={m[0].toUpperCase() + m.slice(1)} on={getThemeSetting() === m} onPress={() => setThemeSetting(m)} label={`${m} appearance`} />
+          ))}
+        </View>
+        <Text style={s.muted}>One look, two moods. System follows your phone.</Text>
+        <View style={s.themeRow}>
+          <Text style={[s.label, { flex: 1 }]}>Daily mood reminder (8 PM)</Text>
+          <Switch value={moods.remind} onValueChange={moods.setRemind} accessibilityLabel="Daily mood reminder" />
+        </View>
+      </View>
+      <View style={s.card}>
         <Text style={s.h}>Diary theme</Text>
         {diaryThemes.map((t) => (
           <Press key={t.id} style={s.themeRow} onPress={() => onTheme(t.id)}>
@@ -135,11 +150,11 @@ export function SettingsScreen({ userId, email, dek, themeId, onTheme, onLock, o
   );
 }
 
-const s = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12 },
+const s = themed(() => StyleSheet.create({
+  card: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12 },
   h: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   muted: { fontFamily: fonts.body, color: colors.muted },
   themeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   label: { flex: 1, fontFamily: fonts.medium, color: colors.ink },
-});
+}));

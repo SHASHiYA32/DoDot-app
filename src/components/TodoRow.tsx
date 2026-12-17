@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable, { SwipeDirection, type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import type { Todo } from '../lib/stats';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import { priorities } from './Fields';
 import { Press } from './ui';
 
@@ -52,9 +52,9 @@ export function TodoRow({ todo, slot, onToggle, onEdit, onDelete }: { todo: Todo
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   container: { borderRadius: 20, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, padding: 16, minHeight: 66 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.card, padding: 16, minHeight: 66 },
   check: { width: 30, height: 30, borderRadius: 15, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
   slot: { fontFamily: fonts.bold, fontSize: 11.5, color: colors.violet },
@@ -62,4 +62,4 @@ const s = StyleSheet.create({
   done: { textDecorationLine: 'line-through', color: colors.muted },
   action: { flex: 1, justifyContent: 'center', paddingHorizontal: 22, gap: 2 },
   actionText: { color: '#fff', fontFamily: fonts.bold, fontSize: 12 },
-});
+}));

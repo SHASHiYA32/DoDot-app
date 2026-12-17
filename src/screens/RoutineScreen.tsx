@@ -6,7 +6,7 @@ import { priorities } from '../components/Fields';
 import { RoutineSheet } from '../components/RoutineSheet';
 import { Button, Press, Title } from '../components/ui';
 import { clock, type Routine } from '../lib/routine';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import type { Todos } from '../useTodos';
 
 export function RoutineScreen({ todos }: { todos: Todos }) {
@@ -41,10 +41,10 @@ export function RoutineScreen({ todos }: { todos: Todos }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   muted: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: colors.card, borderRadius: 22, padding: 16 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 22, padding: 16 },
   stripe: { width: 5, alignSelf: 'stretch', borderRadius: 3 },
   time: { fontFamily: fonts.bold, fontSize: 12, color: colors.violet },
   title: { fontFamily: fonts.title, fontSize: 19, color: colors.ink },
-});
+}));

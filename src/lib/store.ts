@@ -51,7 +51,7 @@ export async function commit(changes: Change[]) {
     let seq = queue.length ? queue[queue.length - 1].seq : 0;
     queue.push(...changes.map((c) => ({ ...c, seq: ++seq })));
     await write(qKey(), queue);
-    for (const table of ['todos', 'routines', 'diary_entries'] as const) {
+    for (const table of ['todos', 'routines', 'diary_entries', 'moods'] as const) {
       if (changes.some((c) => 'table' in c && c.table === table)) {
         await write(cKey(table), applyChanges(await read(cKey(table), []), changes, table));
       }

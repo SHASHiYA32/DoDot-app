@@ -10,7 +10,7 @@ import { TodoSheet } from '../components/TodoSheet';
 import { Press, Title } from '../components/ui';
 import { clock, dateKey } from '../lib/routine';
 import { todoStats, type Todo } from '../lib/stats';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import type { Todos } from '../useTodos';
 
 const newest = (a: Todo, b: Todo) => (b.completed_at ?? '').localeCompare(a.completed_at ?? '');
@@ -93,12 +93,12 @@ export function TodoScreen({ todos }: { todos: Todos }) {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   hint: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
   empty: { fontFamily: fonts.body, color: colors.muted, textAlign: 'center', marginVertical: 14 },
   section: { fontFamily: fonts.bold, color: colors.muted, marginTop: 8, paddingVertical: 6 },
-  fab: { position: 'absolute', right: 22, width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 8px 22px rgba(255,90,60,0.45)' },
-  toast: { position: 'absolute', left: 20, right: 100, minHeight: 62, borderRadius: 31, backgroundColor: colors.ink, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, gap: 12 },
+  fab: { position: 'absolute', right: 22, width: 62, height: 62, borderRadius: 31, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', boxShadow: '0px 10px 26px rgba(110,86,255,0.5)' },
+  toast: { position: 'absolute', left: 20, right: 100, minHeight: 62, borderRadius: 31, backgroundColor: colors.deep, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, gap: 12 },
   toastText: { flex: 1, color: '#fff', fontFamily: fonts.medium },
   undo: { color: colors.sun, fontFamily: fonts.bold, fontSize: 15 },
-});
+}));

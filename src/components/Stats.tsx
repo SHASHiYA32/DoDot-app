@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeInDown, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import type { todoStats } from '../lib/stats';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const R = 46;
@@ -62,8 +62,8 @@ export function StatCards({ stats }: { stats: ReturnType<typeof todoStats> }) {
   );
 }
 
-const s = StyleSheet.create({
-  hero: { flexDirection: 'row', gap: 18, alignItems: 'center', backgroundColor: colors.ink, borderRadius: 28, padding: 18 },
+const s = themed(() => StyleSheet.create({
+  hero: { flexDirection: 'row', gap: 18, alignItems: 'center', backgroundColor: colors.deep, overflow: 'hidden', borderRadius: 28, padding: 18 },
   ring: { alignItems: 'center', justifyContent: 'center' },
   percent: { position: 'absolute', color: '#fff', fontFamily: fonts.title, fontSize: 24 },
   heroTitle: { color: '#fff', fontFamily: fonts.bold, fontSize: 15, marginBottom: 10 },
@@ -72,7 +72,7 @@ const s = StyleSheet.create({
   bar: { width: 10, borderRadius: 5 },
   barLabel: { color: '#B9B4CE', fontFamily: fonts.medium, fontSize: 10 },
   row: { flexDirection: 'row', gap: 10 },
-  card: { flex: 1, backgroundColor: colors.card, borderRadius: 22, padding: 14, gap: 2 },
+  card: { flex: 1, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 22, padding: 14, gap: 2 },
   value: { fontFamily: fonts.title, fontSize: 28, color: colors.ink },
   label: { fontFamily: fonts.medium, fontSize: 11.5, color: colors.muted },
-});
+}));

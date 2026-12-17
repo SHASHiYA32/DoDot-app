@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as c from '../src/lib/crypto.ts';
 import { todoStats } from '../src/lib/stats.ts';
 import { applyChanges, isPermanent } from '../src/lib/sync-core.ts';
+import { moodId, moodReminders, moodShare, monthGrid, streak, cleanTag } from '../src/lib/mood.ts';
 import { instanceId, missingToday, planReminders, visibleTodos } from '../src/lib/routine.ts';
 
 const random = (n) => new Uint8Array(randomBytes(n));
@@ -63,4 +64,24 @@ test('routines create one task a day and plan reminders', () => {
   assert.equal(planReminders([{ ...t, done: true }], [r], now).length, 3);
   assert.equal(planReminders([{ ...t, hidden: true }], [r], now).length, 3);
   assert.equal(visibleTodos([t], new Date(2026, 11, 16)).length, 0);
+});
+
+test('mood share adds up to 100, streaks and calendar', () => {
+  const now = new Date(2026, 11, 16);
+  const r = (d, mood) => ({ id: d, user_id: 'u', mood_date: d, mood, created_at: '' });
+  const rows = [r('2026-12-16', 0), r('2026-12-15', 0), r('2026-12-14', 1), r('2026-11-01', 4)];
+  const share = moodShare(rows, 30, now);
+  assert.equal(share.reduce((a, s) => a + s.percent, 0), 100);
+  assert.deepEqual(share.map((s) => s.count), [2, 1, 0, 0, 0]);
+  assert.equal(moodShare([], 30, now).reduce((a, s) => a + s.percent, 0), 0);
+  assert.equal(streak(new Set(['2026-12-16', '2026-12-15', '2026-12-14', '2026-12-12']), now), 3);
+  assert.equal(streak(new Set(['2026-12-15', '2026-12-14']), now), 2);
+  assert.equal(streak(new Set(['2026-12-13']), now), 0);
+  assert.match(moodId('u', '2026-12-16'), /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+  const g = monthGrid(2026, 11); // December 2026 starts on a Tuesday
+  assert.deepEqual([g.length, g[0].indexOf('2026-12-01'), g.flat().filter(Boolean).length], [5, 2, 31]);
+  assert.equal(moodReminders(new Set(['2026-12-16']), new Date(2026, 11, 16, 9)).length, 6);
+  assert.equal(moodReminders(new Set(), new Date(2026, 11, 16, 21)).length, 6);
+  assert.equal(cleanTag('#Hello World!'), 'helloworld');
+  assert.equal(cleanTag('දවස #1'), 'දවස1');
 });

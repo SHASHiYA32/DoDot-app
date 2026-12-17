@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { colors, themed } from '../theme';
 import { DialogHost } from './Dialog';
 
 export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
@@ -22,8 +22,8 @@ export function Sheet({ onClose, children }: { onClose: () => void; children: Re
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   shade: { ...StyleSheet.absoluteFill, backgroundColor: '#17132A80' },
   sheet: { backgroundColor: colors.paper, borderTopLeftRadius: 32, borderTopRightRadius: 32, maxHeight: '90%' },
   grip: { alignSelf: 'center', width: 42, height: 5, borderRadius: 3, backgroundColor: colors.line },
-});
+}));

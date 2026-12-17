@@ -94,6 +94,13 @@ If two phones edit the same item, the change sent last wins.
 3. `node scripts/add-reminder-config.js`
 4. `eas build -p android --profile preview` (native change, so `eas update` is not enough).
 
+## Upgrading to 1.2.0 (new look, moods, drawings, voice memos, calendar)
+1. Run `supabase/update-4.sql` (adds the `moods` table).
+2. `npm install` then `npx expo install expo-audio`
+3. `node scripts/add-v12-config.js` (microphone permission, dark mode, version 1.2.0)
+4. `eas build -p android --profile preview` (native change, so `eas update` is not enough).
+Notes: diary text, drawings and voice memos are encrypted like photos. The daily mood (just a date and a face) is stored as plain rows so it can be charted, protected by the same row-level security.
+
 ## Delete account
 **You > Delete account** asks for the account password, then erases photos, diary, tasks and the login.
 

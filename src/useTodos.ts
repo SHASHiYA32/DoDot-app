@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { Alert } from './components/Dialog';
 import * as Crypto from 'expo-crypto';
 import { scheduleReminders } from './lib/notify';
-import { appliesOn, atMinute, dateKey, instanceId, missingToday, planReminders, visibleTodos, type Routine } from './lib/routine';
+import { appliesOn, atMinute, dateKey, instanceId, missingToday, planReminders, visibleTodos, type Reminder, type Routine } from './lib/routine';
 import type { Todo } from './lib/stats';
 import * as store from './lib/store';
 import { supabase } from './lib/supabase';
@@ -15,7 +15,7 @@ export type RoutineInput = Omit<Routine, 'id' | 'user_id' | 'created_at'>;
 const newest = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at);
 const put = (table: 'todos' | 'routines', row: Todo | Routine): Change => ({ kind: 'upsert', table, row });
 
-export function useTodos(userId: string) {
+export function useTodos(userId: string, extraReminders: Reminder[] = []) {
   const [all, setAll] = useState<Todo[]>([]);
   const [routines, setRoutines] = useState<Routine[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,9 +59,9 @@ export function useTodos(userId: string) {
   // Keep the phone's reminders in step with the lists.
   useEffect(() => {
     if (loading) return;
-    const timer = setTimeout(() => scheduleReminders(planReminders(all, routines)), 600);
+    const timer = setTimeout(() => scheduleReminders(planReminders(all, routines, new Date(), 60, extraReminders)), 600);
     return () => clearTimeout(timer);
-  }, [all, routines, loading, day]);
+  }, [all, routines, loading, day, extraReminders]);
 
   const save = async (changes: Change[]) => {
     try {

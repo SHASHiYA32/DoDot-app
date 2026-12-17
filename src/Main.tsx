@@ -22,7 +22,9 @@ import { LockScreen } from './screens/LockScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { RoutineScreen } from './screens/RoutineScreen';
 import { TodoScreen } from './screens/TodoScreen';
-import { colors, diaryThemes, fonts } from './theme';
+import { MoodSheet } from './components/Mood';
+import { colors, diaryThemes, fonts, isDark } from './theme';
+import { useMoods } from './useMoods';
 import { useTodos } from './useTodos';
 
 const PICKER_LIMIT_MS = 3 * 60_000;
@@ -31,15 +33,22 @@ export function Main({ session }: { session: Session }) {
   const userId = session.user.id;
   const insets = useSafeAreaInsets();
   useEffect(() => startSync(userId), [userId]); // must stay above useTodos
-  const todos = useTodos(userId);
+  const moods = useMoods(userId);
+  const todos = useTodos(userId, moods.reminders);
   const sync = useSyncExternalStore(subscribeStatus, getStatus, getStatus);
   const [tab, setTab] = useState<TabId | 'routines'>('home');
   const [tour, setTour] = useState(false);
   useEffect(() => { tourNeeded(userId).then(setTour); }, [userId]);
   useEffect(() => {
-    const tap = onReminderTap(() => setTab('todo'));
+    const tap = onReminderTap((kind) => { if (kind === 'mood') { setTab('home'); setAskMood(true); } else setTab('todo'); });
     return () => tap.remove();
   }, []);
+  // Ask "how is your mood?" once a day, after the tour is out of the way.
+  const [askMood, setAskMood] = useState(false);
+  const asked = useRef('');
+  useEffect(() => {
+    if (moods.shouldAsk && !tour && !todos.loading && asked.current !== moods.day) { asked.current = moods.day; setAskMood(true); }
+  }, [moods.shouldAsk, moods.day, tour, todos.loading]);
   useEffect(() => {
     if (tab !== 'routines') return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { setTab('home'); return true; });
@@ -103,7 +112,7 @@ export function Main({ session }: { session: Session }) {
   };
 
   const onDiary = tab === 'diary';
-  const dark = onDiary && !theme.florals;
+  const dark = onDiary ? !theme.florals : isDark();
 
   return (
     <View style={{ flex: 1 }}>
@@ -130,17 +139,22 @@ export function Main({ session }: { session: Session }) {
             <Ionicons name="menu" size={24} color={onDiary ? theme.ink : colors.ink} />
           </Press>
         </View>
-        {tab === 'home' && <HomeScreen todos={todos} goTodo={() => setTab('todo')} goDiary={() => setTab('diary')} />}
+        {tab === 'home' && <HomeScreen todos={todos} moods={moods} askMood={() => setAskMood(true)} goTodo={() => setTab('todo')} goDiary={() => setTab('diary')} />}
         {tab === 'todo' && <TodoScreen todos={todos} />}
         {tab === 'routines' && <RoutineScreen todos={todos} />}
         {tab === 'diary' && (dek
-          ? <DiaryScreen userId={userId} dek={dek} theme={theme} onLock={lock} holdLock={holdLock} onEditing={setWriting} />
+          ? <DiaryScreen userId={userId} dek={dek} theme={theme} moods={moods} onLock={lock} holdLock={holdLock} onEditing={setWriting} />
           : <LockScreen userId={userId} theme={theme} onUnlock={setDek} />)}
         {tab === 'settings' && <SettingsScreen userId={userId} email={session.user.email ?? ''} dek={dek} themeId={theme.id}
-          onTheme={changeTheme} onLock={lock} onSignOut={signOut} goDiary={() => setTab('diary')} />}
+          moods={moods} onTheme={changeTheme} onLock={lock} onSignOut={signOut} goDiary={() => setTab('diary')} />}
         {!writing && <TabBar active={tab} onChange={setTab} bottom={insets.bottom} />}
       </View>
     </DrawerShell>
+    {askMood && !tour && (
+      <MoodSheet date={moods.day} current={moods.byDate.get(moods.day)}
+        onPick={(m) => { moods.set(moods.day, m).catch((e) => Alert.alert('Not saved', (e as Error).message)); }}
+        onSkip={() => moods.skipToday()} onClose={() => setAskMood(false)} />
+    )}
     {tour && !todos.loading && <Tour userId={userId} todos={todos} theme={theme} onUnlock={setDek} onDone={() => setTour(false)} />}
     </View>
   );

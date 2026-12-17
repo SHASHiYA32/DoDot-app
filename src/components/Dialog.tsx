@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useId, useSyncExternalStore } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import { Press } from './ui';
 
 type Choice = { text: string; style?: 'cancel' | 'destructive' | 'default'; onPress?: () => void };
@@ -51,8 +51,8 @@ export function DialogHost() {
               const quiet = b.style === 'cancel';
               return (
                 <Press key={b.text} onPress={() => choose(b)}
-                  style={[s.button, { backgroundColor: quiet ? colors.paper : b.style === 'destructive' ? colors.danger : colors.ink }]}>
-                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: quiet ? colors.ink : '#fff' }}>{b.text}</Text>
+                  style={[s.button, { backgroundColor: quiet ? colors.paper : b.style === 'destructive' ? colors.danger : colors.solid }]}>
+                  <Text style={{ fontFamily: fonts.bold, fontSize: 15, color: quiet ? colors.ink : b.style === 'destructive' ? '#fff' : colors.onSolid }}>{b.text}</Text>
                 </Press>
               );
             })}
@@ -63,11 +63,11 @@ export function DialogHost() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => StyleSheet.create({
   shade: { flex: 1, backgroundColor: '#17132A99', justifyContent: 'center', padding: 28 },
-  card: { backgroundColor: colors.card, borderRadius: 32, padding: 24, alignItems: 'center', gap: 8 },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 32, padding: 24, alignItems: 'center', gap: 8 },
   icon: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   title: { fontFamily: fonts.title, fontSize: 22, color: colors.ink, textAlign: 'center' },
   message: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.muted, textAlign: 'center' },
   button: { minHeight: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
-});
+}));

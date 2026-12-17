@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -20,7 +20,7 @@ export function Press({ children, onPress, style, disabled, label }: {
   );
 }
 
-export function Button({ title, onPress, busy, color = colors.ink, textColor = '#fff', style }: {
+export function Button({ title, onPress, busy, color = colors.solid, textColor = colors.onSolid, style }: {
   title: string; onPress: () => void; busy?: boolean; color?: string; textColor?: string; style?: StyleProp<ViewStyle>;
 }) {
   return (
@@ -39,9 +39,9 @@ export function Title({ children, style }: { children: ReactNode; style?: StyleP
   return <Text style={[styles.title, style]}>{children}</Text>;
 }
 
-export const styles = StyleSheet.create({
-  button: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
-  buttonText: { fontFamily: fonts.bold, fontSize: 15 },
+export const styles = themed(() => StyleSheet.create({
+  button: { minHeight: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
+  buttonText: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: 0.1 },
   field: { minHeight: 52, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 16, fontFamily: fonts.medium, fontSize: 15, color: colors.ink },
-  title: { fontFamily: fonts.title, fontSize: 32, color: colors.ink },
-});
+  title: { fontFamily: fonts.title, fontSize: 30, letterSpacing: -0.8, color: colors.ink },
+}));

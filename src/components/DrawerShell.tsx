@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import { Press } from './ui';
 
 export type MenuItem = { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void };
@@ -48,11 +48,11 @@ export function DrawerShell({ open, onClose, items, children }: { open: boolean;
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.ink },
+const styles = themed(() => StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.deep },
   menu: { position: 'absolute', right: 0, top: 0, bottom: 0, paddingHorizontal: 18, gap: 6 },
   brand: { color: '#fff', fontFamily: fonts.title, fontSize: 30, marginBottom: 24 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 50 },
   itemText: { color: '#fff', fontFamily: fonts.medium, fontSize: 16, flexShrink: 1 },
   page: { flex: 1, backgroundColor: colors.paper, overflow: 'hidden' },
-});
+}));

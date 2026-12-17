@@ -1,7 +1,8 @@
+import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts } from '../theme';
+import { colors, fonts, themed } from '../theme';
 import { Button } from './ui';
 
 export function UpdateCard() {
@@ -31,6 +32,9 @@ export function UpdateCard() {
   return (
     <View style={s.card}>
       <Text style={s.h}>App update</Text>
+      <Text style={s.muted} selectable>
+        Version {Constants.expoConfig?.version} · channel {Updates.channel || 'none'} · {Updates.isEmbeddedLaunch ? 'original build' : `update ${Updates.updateId?.slice(0, 8)}`}
+      </Text>
       {!!message && <Text style={s.muted} accessibilityLiveRegion="polite">{message}</Text>}
       {status === 'ready'
         ? <Button title="Restart and update" color={colors.accent} onPress={() => Updates.reloadAsync()} />
@@ -39,8 +43,8 @@ export function UpdateCard() {
   );
 }
 
-const s = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12 },
+const s = themed(() => StyleSheet.create({
+  card: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.card, borderRadius: 24, padding: 18, gap: 12 },
   h: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   muted: { fontFamily: fonts.body, color: colors.muted },
-});
+}));
